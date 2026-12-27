@@ -10,6 +10,15 @@
 <link rel="stylesheet"
 href="https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/tcplayer.min.css">
 
+<!-- WebRTC 依赖，必须在播放器主体之前 -->
+<script src="https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/libs/TXLivePlayer-1.2.0.min.js"></script>
+
+<!-- HLS 兼容依赖 -->
+<script src="https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/libs/hls.min.0.13.2m.js"></script>
+
+<!-- 腾讯云播放器主体，注意正确文件名 -->
+<script src="https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/tcplayer.v4.5.1.min.js"></script>
+
 <style>
 * {
     margin: 0;
@@ -27,104 +36,6 @@ html, body {
 
 body {
     overflow-x: hidden;
-}
-
-/* ================= 密码验证页面 ================= */
-
-#login-page {
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background:
-        radial-gradient(circle at top, #1b3155, transparent 55%),
-        linear-gradient(145deg, #111c32, #080d19);
-}
-
-.login-box {
-    width: 100%;
-    max-width: 380px;
-    padding: 35px 25px;
-    border: 1px solid #293a56;
-    border-radius: 16px;
-    background: linear-gradient(145deg, #19263d, #101827);
-    box-shadow: 0 15px 50px rgba(0,0,0,.4);
-    text-align: center;
-}
-
-.login-logo {
-    font-size: 32px;
-    margin-bottom: 15px;
-    color: #756cff;
-}
-
-.login-box h2 {
-    font-size: 22px;
-    margin-bottom: 10px;
-}
-
-.login-desc {
-    color: #8998b3;
-    font-size: 13px;
-    margin-bottom: 28px;
-}
-
-.password-input {
-    width: 100%;
-    height: 48px;
-    padding: 0 15px;
-    border: 1px solid #354967;
-    border-radius: 8px;
-    outline: none;
-    background: #0b1425;
-    color: white;
-    font-size: 16px;
-    text-align: center;
-    letter-spacing: 4px;
-}
-
-.password-input:focus {
-    border-color: #756cff;
-    box-shadow: 0 0 10px rgba(117,108,255,.2);
-}
-
-.login-btn {
-    width: 100%;
-    height: 48px;
-    margin-top: 18px;
-    border: none;
-    border-radius: 8px;
-    background: linear-gradient(90deg, #625cff, #397bff);
-    color: white;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.login-btn:active {
-    opacity: .8;
-}
-
-.login-error {
-    min-height: 22px;
-    margin-top: 13px;
-    color: #ff6178;
-    font-size: 13px;
-}
-
-.login-footer {
-    margin-top: 20px;
-    color: #71809b;
-    font-size: 12px;
-}
-
-/* ================= 直播页面 ================= */
-
-#main-page {
-    display: none;
 }
 
 .page {
@@ -257,6 +168,11 @@ body {
     height: 100%;
 }
 
+.player-box:fullscreen .custom-fullscreen,
+.player-box:-webkit-full-screen .custom-fullscreen {
+    position: absolute;
+}
+
 .live-status {
     height: 48px;
     display: flex;
@@ -280,8 +196,6 @@ body {
     border-radius: 50%;
     box-shadow: 0 0 8px #587cff;
 }
-
-/* 直播公告 */
 
 .notice {
     margin: 8px 12px 15px;
@@ -344,8 +258,6 @@ body {
     font-size: 12px;
 }
 
-/* 手机适配 */
-
 @media(max-width:600px) {
     .header {
         height: 55px;
@@ -364,8 +276,6 @@ body {
     }
 }
 
-/* 横屏全屏 */
-
 @media(orientation:landscape) {
     .player-box:fullscreen,
     .player-box:-webkit-full-screen {
@@ -378,67 +288,21 @@ body {
 
 <body>
 
-<!-- ================= 密码验证页面 ================= -->
-
-<div id="login-page">
-
-    <div class="login-box">
-
-        <div class="login-logo">▶</div>
-
-        <h2>直播间访问验证</h2>
-
-        <p class="login-desc">
-            欢迎进入直播间，请输入访问密码
-        </p>
-
-        <input
-            type="password"
-            id="password-input"
-            class="password-input"
-            placeholder="请输入访问密码"
-            autocomplete="off"
-        >
-
-        <button class="login-btn" id="login-btn">
-            验证并进入直播间
-        </button>
-
-        <div class="login-error" id="login-error"></div>
-
-        <div class="login-footer">
-            LIVE · 高清直播 · 畅享精彩
-        </div>
-
-    </div>
-
-</div>
-
-
-<!-- ================= 直播主页面 ================= -->
-
-<div id="main-page">
-
 <div class="page">
 
     <header class="header">
         <div class="logo">
             <span>▶</span> LIVE 直播
         </div>
-
         <div class="online">
             <i></i>直播平台
         </div>
     </header>
 
     <section class="intro">
-
         <span class="live-tag">● LIVE</span>
-
         <h2>精彩直播</h2>
-
         <p>高清实时直播 · 畅享精彩内容</p>
-
     </section>
 
     <section class="player-section">
@@ -453,22 +317,19 @@ body {
                 preload="auto">
             </video>
 
-            <button
-                class="custom-fullscreen"
-                id="fullscreen-btn"
-                aria-label="全屏播放">
+            <button class="custom-fullscreen"
+                    id="fullscreen-btn"
+                    aria-label="全屏播放">
 
                 <svg viewBox="0 0 24 24"
                      fill="none"
                      stroke="currentColor"
                      stroke-width="2.5"
                      stroke-linecap="round">
-
                     <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
                     <path d="M16 3h3a2 2 0 0 1 2 2v3"/>
                     <path d="M21 16v3a2 2 0 0 1-2 2h-3"/>
                     <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
-
                 </svg>
 
             </button>
@@ -476,19 +337,14 @@ body {
         </div>
 
         <div class="live-status">
-
             <div class="left">
                 <span class="dot"></span>
                 <span>实时直播中</span>
             </div>
-
             <span>高清 · 实时传输</span>
-
         </div>
 
     </section>
-
-    <!-- 直播公告 -->
 
     <section class="notice">
 
@@ -502,19 +358,26 @@ body {
             <strong>欢迎观看老师直播</strong>
 
             直播链接1：
-            <a href="https://123.tttt.vip"
+            <a href="https://kkk.cybzsa.com"
                target="_blank"
                rel="noopener">
-                https://123.tttt.vip
+                https://kkk.cybzsa.com
             </a>
-
             <br>
 
             直播链接2：
-            <a href="https://1245.jjjj.vip"
+            <a href="https://kkk.fvrie.com"
                target="_blank"
                rel="noopener">
-                https://1245.jjjj.vip
+                https://kkk.fvrie.com
+            </a>
+            <br>
+
+            直播链接3：
+            <a href="https://kkk.modtpw.com"
+               target="_blank"
+               rel="noopener">
+                https://kkk.modtpw.com
             </a>
 
         </div>
@@ -530,89 +393,9 @@ body {
     </footer>
 
 </div>
-</div>
-
-
-<!-- ================= 腾讯云播放器依赖 ================= -->
-
-<script src="https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/libs/TXLivePlayer-1.2.0.min.js"></script>
-
-<script src="https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/libs/hls.min.0.13.2m.js"></script>
-
-<script src="https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/tcplayer.v4.5.1.min.js"></script>
-
 
 <script>
-
-/* ==========================================
-   1. 密码验证配置
-========================================== */
-
-// 修改这里即可更换访问密码
-const ACCESS_PASSWORD = '123456';
-
-const loginPage = document.getElementById('login-page');
-const mainPage = document.getElementById('main-page');
-const passwordInput = document.getElementById('password-input');
-const loginBtn = document.getElementById('login-btn');
-const loginError = document.getElementById('login-error');
-
-
-/* 密码验证 */
-
-function verifyPassword() {
-
-    const password = passwordInput.value.trim();
-
-    if (!password) {
-        loginError.textContent = '请输入访问密码';
-        passwordInput.focus();
-        return;
-    }
-
-    if (password !== ACCESS_PASSWORD) {
-
-        loginError.textContent = '密码错误，请重新输入';
-
-        passwordInput.value = '';
-
-        passwordInput.focus();
-
-        return;
-    }
-
-    // 验证成功
-    loginError.textContent = '';
-
-    loginPage.style.display = 'none';
-
-    mainPage.style.display = 'block';
-
-    // 验证通过后初始化播放器
-    initPlayer();
-
-}
-
-
-// 点击按钮验证
-loginBtn.addEventListener('click', verifyPassword);
-
-
-// 回车验证
-passwordInput.addEventListener('keydown', function(e) {
-
-    if (e.key === 'Enter') {
-        verifyPassword();
-    }
-
-});
-
-
-/* ==========================================
-   2. 腾讯云播放器初始化
-========================================== */
-
-(function() {
+(function () {
 
     const params = new URLSearchParams(location.search);
 
@@ -620,26 +403,18 @@ passwordInput.addEventListener('keydown', function(e) {
         'webrtc://bkkk.cybzsa.com/live/1222_zm';
 
     const playerBox = document.getElementById('player-box');
-
     const fullscreenBtn = document.getElementById('fullscreen-btn');
 
     let player = null;
 
-    let playerInitialized = false;
-
-
     function initPlayer() {
 
-        if (playerInitialized) return;
-
-        playerInitialized = true;
-
+        // 检查腾讯云 SDK
         if (typeof window.TCPlayer !== 'function') {
-
             console.error('腾讯云 TCPlayer SDK 加载失败');
-
-            playerInitialized = false;
-
+            console.error('TCPlayer:', window.TCPlayer);
+            console.error('TXLivePlayer:', window.TXLivePlayer);
+            console.error('Hls:', window.Hls);
             return;
         }
 
@@ -650,6 +425,7 @@ passwordInput.addEventListener('keydown', function(e) {
 
         try {
 
+            // 使用腾讯云官方初始化方式
             player = window.TCPlayer('player-container', {
 
                 sources: [{
@@ -669,101 +445,69 @@ passwordInput.addEventListener('keydown', function(e) {
 
             });
 
-            player.on('error', function(error) {
-
+            player.on('error', function (error) {
                 console.error('直播播放错误:', error);
-
             });
 
             console.log('腾讯云播放器初始化成功');
 
-        } catch(error) {
-
+        } catch (error) {
             console.error('播放器初始化失败:', error);
-
-            playerInitialized = false;
-
         }
-
     }
 
-
-    /* ==========================================
-       3. 全屏及手机横屏
-    ========================================== */
-
+    // 进入全屏
     async function enterFullscreen() {
 
         try {
 
             if (playerBox.requestFullscreen) {
-
                 await playerBox.requestFullscreen();
 
             } else if (playerBox.webkitRequestFullscreen) {
-
                 playerBox.webkitRequestFullscreen();
 
             } else {
-
                 alert('当前浏览器不支持网页全屏');
-
                 return;
-
             }
 
-            // 手机支持横屏锁定时自动横屏
+            // 支持横屏锁定的浏览器自动切换横屏
             if (screen.orientation &&
                 screen.orientation.lock) {
 
                 try {
-
                     await screen.orientation.lock('landscape');
-
-                } catch(e) {
-
+                } catch (e) {
                     console.log('浏览器不支持自动横屏，请手动旋转手机');
-
                 }
-
             }
 
-        } catch(error) {
-
+        } catch (error) {
             console.error('进入全屏失败:', error);
-
         }
-
     }
 
-
+    // 退出全屏
     async function exitFullscreen() {
 
         try {
 
             if (document.fullscreenElement) {
-
                 await document.exitFullscreen();
 
             } else if (document.webkitFullscreenElement) {
-
                 document.webkitExitFullscreen();
-
             }
 
-        } catch(error) {
-
+        } catch (error) {
             console.error('退出全屏失败:', error);
-
         }
-
     }
 
-
-    fullscreenBtn.addEventListener('click', function(e) {
+    fullscreenBtn.addEventListener('click', function (e) {
 
         e.preventDefault();
-
         e.stopPropagation();
 
         if (document.fullscreenElement ||
@@ -776,9 +520,7 @@ passwordInput.addEventListener('keydown', function(e) {
             enterFullscreen();
 
         }
-
     });
-
 
     function unlockOrientation() {
 
@@ -786,17 +528,12 @@ passwordInput.addEventListener('keydown', function(e) {
             screen.orientation.unlock) {
 
             try {
-
                 screen.orientation.unlock();
-
-            } catch(e) {}
-
+            } catch (e) {}
         }
-
     }
 
-
-    document.addEventListener('fullscreenchange', function() {
+    document.addEventListener('fullscreenchange', function () {
 
         if (!document.fullscreenElement) {
             unlockOrientation();
@@ -804,8 +541,7 @@ passwordInput.addEventListener('keydown', function(e) {
 
     });
 
-
-    document.addEventListener('webkitfullscreenchange', function() {
+    document.addEventListener('webkitfullscreenchange', function () {
 
         if (!document.webkitFullscreenElement) {
             unlockOrientation();
@@ -813,12 +549,10 @@ passwordInput.addEventListener('keydown', function(e) {
 
     });
 
-
-    // 暴露初始化函数，供密码验证成功后调用
-    window.initPlayer = initPlayer;
+    // 初始化
+    initPlayer();
 
 })();
-
 </script>
 
 </body>
