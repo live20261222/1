@@ -18,7 +18,6 @@
             font-family: Arial, "Microsoft YaHei", sans-serif;
         }
 
-        /* 登录页面 */
         #loginPage {
             position: fixed;
             inset: 0;
@@ -74,7 +73,6 @@
             font-size: 14px;
         }
 
-        /* 直播页面 */
         #livePage {
             display: none;
             width: 100%;
@@ -88,7 +86,6 @@
             font-size: 24px;
         }
 
-        /* 16:9 视频容器 */
         #player-container {
             position: relative;
             width: 100%;
@@ -97,13 +94,11 @@
             background: #000;
         }
 
-        #player-container video {
+        #player {
             width: 100%;
             height: 100%;
-            object-fit: contain;
         }
 
-        /* 公告 */
         .notice {
             margin-top: 20px;
             padding: 15px;
@@ -131,7 +126,13 @@
             text-decoration: underline;
         }
 
-        /* 手机适配 */
+        #playerError {
+            display: none;
+            padding: 15px;
+            color: #ff7875;
+            text-align: center;
+        }
+
         @media (max-width: 768px) {
             body {
                 padding: 10px;
@@ -151,7 +152,7 @@
 
 <body>
 
-<!-- 密码登录页面 -->
+<!-- 密码登录 -->
 <div id="loginPage">
     <div class="login-box">
         <h2>直播间验证</h2>
@@ -169,7 +170,7 @@
     </div>
 </div>
 
-<!-- 直播页面：验证成功后才显示 -->
+<!-- 直播页面 -->
 <div id="livePage">
 
     <h2 class="live-title">现场直播</h2>
@@ -182,25 +183,25 @@
         ></video>
     </div>
 
+    <div id="playerError"></div>
+
     <div class="notice">
         <div class="notice-title">直播公告</div>
 
-        <div>
-            欢迎进入直播间，请选择以下备用线路：
-        </div>
+        <div>欢迎进入直播间，请选择以下备用线路：</div>
 
         <div>
-            <a href="https://kkk.cybzsa.com" target="_blank" rel="noopener noreferrer">
-                备用线路一
-            </a>
+            <a href="https://kkk.cybzsa.com"
+               target="_blank"
+               rel="noopener noreferrer">备用线路一</a>
 
-            <a href="https://kkk.fvrie.com" target="_blank" rel="noopener noreferrer">
-                备用线路二
-            </a>
+            <a href="https://kkk.fvrie.com"
+               target="_blank"
+               rel="noopener noreferrer">备用线路二</a>
 
-            <a href="https://kkk.modtpw.com" target="_blank" rel="noopener noreferrer">
-                备用线路三
-            </a>
+            <a href="https://kkk.modtpw.com"
+               target="_blank"
+               rel="noopener noreferrer">备用线路三</a>
         </div>
     </div>
 
@@ -211,14 +212,17 @@
     "use strict";
 
     // ==============================
-    // 配置
+    // 基础配置
     // ==============================
 
     const ACCESS_PASSWORD = "12345678";
-
     const SESSION_KEY = "live_room_authenticated";
 
-    const LIVE_URL = "webrtc://bkkk.cybzsa.com/live/1222_zm";
+    const LIVE_URL =
+        "webrtc://bkkk.cybzsa.com/live/1222_zm";
+
+    const SDK_BASE =
+        "https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/";
 
     let playerInstance = null;
     let sdkLoading = false;
@@ -232,9 +236,30 @@
     const passwordInput = document.getElementById("passwordInput");
     const loginBtn = document.getElementById("loginBtn");
     const loginError = document.getElementById("loginError");
+    const playerError = document.getElementById("playerError");
 
     // ==============================
-    // 动态加载 JS
+    // 加载 CSS
+    // ==============================
+
+    function loadCSS(href) {
+        return new Promise(function (resolve, reject) {
+            const link = document.createElement("link");
+
+            link.rel = "stylesheet";
+            link.href = href;
+
+            link.onload = resolve;
+            link.onerror = function () {
+                reject(new Error("CSS 加载失败：" + href));
+            };
+
+            document.head.appendChild(link);
+        });
+    }
+
+    // ==============================
+    // 加载 JS
     // ==============================
 
     function loadScript(src) {
@@ -242,7 +267,9 @@
             const script = document.createElement("script");
 
             script.src = src;
+
             script.onload = resolve;
+
             script.onerror = function () {
                 reject(new Error("脚本加载失败：" + src));
             };
@@ -252,49 +279,56 @@
     }
 
     // ==============================
-    // 加载腾讯云播放器 SDK
+    // 加载播放器
     // ==============================
 
     async function loadPlayerSDK() {
-        if (playerInstance) {
-            return;
-        }
-
-        if (sdkLoading) {
+        if (playerInstance || sdkLoading) {
             return;
         }
 
         sdkLoading = true;
+        playerError.style.display = "none";
 
         try {
-            // 腾讯云直播播放器依赖，按顺序加载
-            await loadScript(
-                "https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/libs/TXLivePlayer-1.2.0.min.js"
+            console.log("开始加载腾讯云播放器...");
+
+            // 1. 加载播放器 CSS
+            await loadCSS(
+                SDK_BASE + "tcplayer.min.css"
             );
 
+            // 2. 加载 WebRTC 依赖
             await loadScript(
-                "https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/libs/hls.min.1.1.6.js"
+                SDK_BASE + "libs/TXLivePlayer-1.2.0.min.js"
             );
 
+            // 3. 加载 HLS 依赖（修复后的正确文件名）
             await loadScript(
-                "https://web.sdk.qcloud.com/player/tcplayer/release/v4.5.1/tcplayer.v4.5.1.min.js"
+                SDK_BASE + "libs/hls.min.0.13.2m.js"
             );
 
-            if (typeof TCPlayer === "undefined") {
-                throw new Error("TCPlayer 加载失败");
+            // 4. 加载 TCPlayer 主文件
+            await loadScript(
+                SDK_BASE + "tcplayer.v4.5.1.min.js"
+            );
+
+            // 5. 检查播放器是否加载成功
+            if (typeof window.TCPlayer !== "function") {
+                throw new Error("TCPlayer 主文件加载成功，但播放器对象不存在");
             }
 
-            // 初始化播放器
-            playerInstance = TCPlayer("player", {
+            console.log("腾讯云播放器 SDK 加载成功");
+
+            // 6. 初始化播放器
+            playerInstance = window.TCPlayer("player", {
                 sources: [
                     {
-                        src: LIVE_URL,
-                        type: "webrtc"
+                        src: LIVE_URL
                     }
                 ],
                 autoplay: true,
                 controls: true,
-                poster: "",
                 width: "100%",
                 height: "100%"
             });
@@ -303,7 +337,12 @@
 
         } catch (error) {
             console.error("播放器加载失败：", error);
-            alert("播放器加载失败，请刷新页面重试。");
+
+            playerError.textContent =
+                "播放器加载失败，请刷新页面重试。错误：" +
+                error.message;
+
+            playerError.style.display = "block";
 
         } finally {
             sdkLoading = false;
@@ -311,7 +350,7 @@
     }
 
     // ==============================
-    // 验证成功，进入直播间
+    // 进入直播间
     // ==============================
 
     function enterLiveRoom() {
@@ -340,10 +379,8 @@
         }
     }
 
-    // 点击登录
     loginBtn.addEventListener("click", verifyPassword);
 
-    // 回车登录
     passwordInput.addEventListener("keydown", function (event) {
         if (event.key === "Enter") {
             verifyPassword();
@@ -351,7 +388,7 @@
     });
 
     // ==============================
-    // 检查当前标签页是否已经验证
+    // 检查登录状态
     // ==============================
 
     if (sessionStorage.getItem(SESSION_KEY) === "true") {
